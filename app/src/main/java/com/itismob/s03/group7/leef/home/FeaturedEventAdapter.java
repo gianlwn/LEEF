@@ -38,6 +38,8 @@ final class FeaturedEventAdapter extends ListAdapter<EventItem, FeaturedEventAda
 
     @Override
     public void onBindViewHolder(@NonNull Holder holder, int position) {
+        // Use the full available width for a single featured event.
+        // When multiple events exist, leave space to preview the next card.
         holder.bind(getItem(position), getItemCount() == 1 ? ViewGroup.LayoutParams.MATCH_PARENT : cardWidthPx);
     }
 

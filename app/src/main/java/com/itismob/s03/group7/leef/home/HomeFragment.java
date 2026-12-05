@@ -31,9 +31,11 @@ import java.util.Calendar;
 import java.util.Locale;
 
 /**
- * Screen 4 - Home / Event Feed: greeting, search entry, category chips, Featured Events carousel
- * and the Upcoming Events list. Search, event details, notifications and the other tabs arrive with
- * their own screens, so those taps show a short "coming soon" note for now.
+ * Screen 4 - Home / Event Feed.
+ * Displays personalized greetings, category filters, featured events,
+ * and upcoming educational events.
+ * Supports event bookmarking and navigation to search, event details,
+ * notifications, and the user's profile.
  */
 public class HomeFragment extends Fragment {
 
@@ -61,6 +63,8 @@ public class HomeFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        // Use fragment-scoped ViewModels for the feed and notification badge,
+        // and an activity-scoped ViewModel for the shared user profile.
         viewModel = new ViewModelProvider(this).get(HomeViewModel.class);
         mainViewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
         badgeViewModel = new ViewModelProvider(this).get(NotificationBadgeViewModel.class);
@@ -69,6 +73,8 @@ public class HomeFragment extends Fragment {
         ViewCompat.setAccessibilityHeading(binding.featuredTitle, true);
         ViewCompat.setAccessibilityHeading(binding.upcomingTitle, true);
 
+        // Share event details navigation and bookmark actions
+        // between the featured and upcoming event adapters.
         EventActions actions = new EventActions() {
             @Override
             public void onEventClick(@NonNull Event event) {
@@ -81,16 +87,22 @@ public class HomeFragment extends Fragment {
             }
         };
 
+        // Connect the horizontal category selector to the ViewModel
+        // so the event feed updates when a category is selected.
         chipAdapter = new CategoryChipAdapter(category -> viewModel.selectCategory(category));
         binding.categoryList.setLayoutManager(new LinearLayoutManager(requireContext(), RecyclerView.HORIZONTAL, false));
         binding.categoryList.setAdapter(chipAdapter);
 
+        // Configure the horizontal featured events carousel with
+        // consistent spacing and a partial preview of the next card.
         featuredAdapter = new FeaturedEventAdapter(actions);
         featuredAdapter.setCardWidthPx(featuredCardWidthPx());
         binding.featuredList.setLayoutManager(new LinearLayoutManager(requireContext(), RecyclerView.HORIZONTAL, false));
         binding.featuredList.addItemDecoration(new GapDecoration(dp(CARD_GAP_DP), RecyclerView.HORIZONTAL));
         binding.featuredList.setAdapter(featuredAdapter);
 
+        // Display upcoming events vertically and disable nested scrolling
+        // so the list scrolls together with the rest of the home page.
         rowAdapter = new EventRowAdapter(actions);
         binding.upcomingList.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.upcomingList.addItemDecoration(new GapDecoration(dp(12), RecyclerView.VERTICAL));
@@ -110,6 +122,8 @@ public class HomeFragment extends Fragment {
         binding.swipeRefresh.setColorSchemeResources(R.color.leef_green_700);
         binding.swipeRefresh.setOnRefreshListener(viewModel::refresh);
 
+        // Observe feed updates, action feedback, notification counts,
+        // and profile changes within the fragment's view lifecycle.
         viewModel.getState().observe(getViewLifecycleOwner(), this::render);
         viewModel.getMessage().observe(getViewLifecycleOwner(), messageRes -> {
             if (messageRes != null) {
@@ -165,6 +179,12 @@ public class HomeFragment extends Fragment {
                 : getString(R.string.home_notifications_a11y));
     }
 
+    /**
+     * Renders the current event feed state by updating the selected
+     * category, featured events, and upcoming events.
+     * Manages loading, refreshing, error, empty, and content states,
+     * including category-specific messages when no matching events exist.
+     */
     private void render(@NonNull HomeState state) {
         chipAdapter.setSelected(state.getSelectedCategory());
         binding.swipeRefresh.setRefreshing(state.isRefreshing());

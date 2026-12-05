@@ -44,6 +44,8 @@ public final class EventCardBinder {
      */
     public static void bindCover(@NonNull ImageView photo, @Nullable String coverUrl) {
         if (coverUrl == null) {
+            // Cancel any previous image request and clear the recycled image view
+            // to prevent a cover photo from another event from appearing.
             Glide.with(photo).clear(photo);
             photo.setImageDrawable(null);
             photo.setVisibility(View.GONE);
@@ -116,6 +118,8 @@ public final class EventCardBinder {
 
     /** Up to three small tag pills under the event details. */
     static void bindTags(@NonNull ChipGroup group, @NonNull List<String> tags) {
+        // Remove tags from the previously bound event before adding new ones
+        // to prevent outdated or duplicate tags on recycled cards.
         group.removeAllViews();
         if (tags.isEmpty()) {
             group.setVisibility(View.GONE);

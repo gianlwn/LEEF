@@ -52,6 +52,10 @@ public class HomeViewModel extends ViewModel {
         this(new FirebaseEventRepository());
     }
 
+    /**
+     * Accepts an event repository, publishes the initial screen state,
+     * and starts loading the event feed.
+     */
     HomeViewModel(@NonNull EventRepository events) {
         this.events = events;
         publish();
@@ -128,6 +132,9 @@ public class HomeViewModel extends ViewModel {
     public void toggleSaved(@NonNull Event event) {
         String id = event.getId();
         boolean nowSaved = !savedIds.contains(id);
+
+        // Update the bookmark immediately for a responsive interface,
+        // without waiting for the repository to finish saving the change.
         applySaved(id, nowSaved);
         publish();
         events.setEventSaved(id, nowSaved, new EventRepository.DoneCallback() {
@@ -139,6 +146,8 @@ public class HomeViewModel extends ViewModel {
 
             @Override
             public void onFailure(@NonNull EventRepository.Failure reason) {
+                // Restore the previous bookmark state if the repository
+                // fails to save the requested change.
                 applySaved(id, !nowSaved);
                 publish();
                 message.setValue(nowSaved ? R.string.home_save_failed : R.string.home_unsave_failed);
@@ -154,6 +163,12 @@ public class HomeViewModel extends ViewModel {
         }
     }
 
+    /**
+     * Loads upcoming events and saved event IDs through the repository.
+     * Prevents overlapping requests and distinguishes initial loading
+     * from pull-to-refresh while retaining previously loaded events
+     * if a subsequent refresh fails.
+     */
     private void load(boolean fromPull) {
         if (loading) {
             return;
@@ -222,6 +237,12 @@ public class HomeViewModel extends ViewModel {
         });
     }
 
+    /**
+     * Builds the displayable feed from the loaded events and saved IDs.
+     * Applies the selected category and places up to six boosted events
+     * in the Featured section, with remaining matching events in Upcoming.
+     * Publishes the appropriate screen status through LiveData.
+     */
     private void publish() {
         List<EventItem> featured = new ArrayList<>();
         List<EventItem> upcoming = new ArrayList<>();
