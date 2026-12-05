@@ -98,6 +98,8 @@ public class FilterSheetFragment extends BottomSheetDialogFragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        // Share the activity-scoped ViewModel with the search screen
+        // so both components use the same filter state.
         viewModel = new ViewModelProvider(requireActivity()).get(SearchViewModel.class);
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.sheetRoot, (root, windowInsets) -> {
@@ -169,6 +171,8 @@ public class FilterSheetFragment extends BottomSheetDialogFragment {
 
         viewModel.getDraft().observe(getViewLifecycleOwner(), this::render);
 
+        // Scroll to the requested filter section when opened from a quick filter chip.
+        // Only perform this on initial creation to avoid resetting the scroll position.
         int section = requireArguments().getInt(ARG_SECTION, SECTION_TOP);
         if (section != SECTION_TOP && savedInstanceState == null) {
             View target = section == SECTION_CATEGORY ? binding.categoryTitle
@@ -301,6 +305,11 @@ public class FilterSheetFragment extends BottomSheetDialogFragment {
         }
     }
 
+    /**
+     * Displays a generic button label until event data is loaded.
+     * Once available, shows the number of events matching the draft filters,
+     * including a separate label when no events match.
+     */
     private void renderShowButton(@NonNull SearchFilters filters) {
         if (!viewModel.isLoaded()) {
             binding.showButton.setText(R.string.filters_show_generic);
@@ -331,10 +340,14 @@ public class FilterSheetFragment extends BottomSheetDialogFragment {
                         : MaterialDatePicker.todayInUtcMilliseconds())
                 .build();
         picker.addOnPositiveButtonClickListener(selection -> {
+            // Convert the date picker's UTC selection to the start of the
+            // selected day in the device's local time zone.
             long day = SearchFilters.utcPickToLocalDay(selection);
             SearchFilters now = draft();
             SearchFilters next;
             if (isFrom) {
+                // Adjust the opposite date boundary when necessary to ensure
+                // the starting date never falls after the ending date.
                 next = now.withFromDay(day);
                 if (now.getToDayMillis() > 0 && day > now.getToDayMillis()) {
                     next = next.withToDay(day);

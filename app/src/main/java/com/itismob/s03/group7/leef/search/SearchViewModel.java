@@ -33,6 +33,8 @@ public class SearchViewModel extends ViewModel {
 
     private final EventRepository events;
 
+    // Expose the search screen state, temporary filter selections,
+    // and action feedback through observable LiveData.
     private final MutableLiveData<SearchState> state = new MutableLiveData<>();
     private final MutableLiveData<SearchFilters> draft = new MutableLiveData<>(SearchFilters.NONE);
     private final MutableLiveData<Integer> message = new MutableLiveData<>();
@@ -163,6 +165,11 @@ public class SearchViewModel extends ViewModel {
         });
     }
 
+    /**
+     * Updates the event's bookmark status immediately for a responsive UI.
+     * Persists the change through the repository and restores the previous
+     * status with an error message if the request fails.
+     */
     public void toggleSaved(@NonNull Event event) {
         String id = event.getId();
         boolean nowSaved = !savedIds.contains(id);
@@ -191,6 +198,11 @@ public class SearchViewModel extends ViewModel {
         }
     }
 
+    /**
+     * Retrieves upcoming events and saved event IDs from the repository.
+     * Prevents overlapping requests and distinguishes initial loading
+     * from pull-to-refresh while retaining existing results if a refresh fails.
+     */
     private void load(boolean fromPull) {
         if (loading) {
             return;
@@ -200,6 +212,8 @@ public class SearchViewModel extends ViewModel {
         failure = null;
         publish();
 
+        // Track both asynchronous repository requests and collect their results.
+        // Finalize the loading state only after both requests have completed.
         final int[] pending = {2};
         final List<Event>[] loaded = new List[]{null};
         final Set<String>[] saved = new Set[]{null};
@@ -260,6 +274,12 @@ public class SearchViewModel extends ViewModel {
         });
     }
 
+    /**
+     * Applies the active search filters to the loaded events and
+     * associates each matching event with its current bookmark status.
+     * Prioritizes active boosted events and publishes the appropriate
+     * loading, error, or content state to the search screen.
+     */
     private void publish() {
         // Boosted events come first (still soonest first within each group).
         long now = System.currentTimeMillis();

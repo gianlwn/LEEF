@@ -67,6 +67,8 @@ public class SearchActivity extends AppCompatActivity {
 
         viewModel = new ViewModelProvider(this).get(SearchViewModel.class);
 
+        // Reuse the event row adapter to support event details navigation
+        // and bookmarking directly from the search results.
         EventActions actions = new EventActions() {
             @Override
             public void onEventClick(@NonNull Event event) {
@@ -85,6 +87,9 @@ public class SearchActivity extends AppCompatActivity {
 
         binding.backButton.setOnClickListener(v -> finish());
         binding.searchClear.setOnClickListener(v -> binding.searchField.setText(""));
+
+        // Update the search keyword as the user types and show
+        // the clear button only when the search field contains text.
         binding.searchField.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -108,6 +113,8 @@ public class SearchActivity extends AppCompatActivity {
             return false;
         });
 
+        // Open the same filter sheet at the corresponding section
+        // when the user selects a quick filter chip.
         binding.chipDate.setOnClickListener(v -> openFilters(FilterSheetFragment.SECTION_DATE));
         binding.chipLocation.setOnClickListener(v -> openFilters(FilterSheetFragment.SECTION_LOCATION));
         binding.chipCategory.setOnClickListener(v -> openFilters(FilterSheetFragment.SECTION_CATEGORY));
@@ -139,6 +146,11 @@ public class SearchActivity extends AppCompatActivity {
         viewModel.reloadSaved();
     }
 
+    /**
+     * Opens the filter sheet at the requested section.
+     * Prevents duplicate filter sheets and initializes the
+     * filter editing state before displaying the dialog.
+     */
     private void openFilters(int section) {
         hideKeyboard();
         if (getSupportFragmentManager().findFragmentByTag(FilterSheetFragment.TAG) != null) {
@@ -148,6 +160,13 @@ public class SearchActivity extends AppCompatActivity {
         FilterSheetFragment.newInstance(section).show(getSupportFragmentManager(), FilterSheetFragment.TAG);
     }
 
+    /**
+     * Updates the search results, active filters, and result count
+     * according to the current search state.
+     * Handles loading, refreshing, errors, and empty results.
+     * Distinguishes between having no upcoming events and having
+     * no events that match the selected search criteria.
+     */
     private void render(@NonNull SearchState state) {
         SearchFilters filters = state.getFilters();
         renderQuickChips(filters);
