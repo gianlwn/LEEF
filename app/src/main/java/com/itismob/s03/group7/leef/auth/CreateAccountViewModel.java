@@ -34,14 +34,20 @@ public class CreateAccountViewModel extends ViewModel {
         }
     }
 
+    // Delegates account creation and related operations to the account repository.
     private final AccountRepository repository;
+
+    // Observable states used by the registration screen to track
+    // ongoing requests and registration results.
     private final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
     private final MutableLiveData<Result> result = new MutableLiveData<>();
 
+    /** Initializes the ViewModel with the Firebase account repository. */
     public CreateAccountViewModel() {
         this(new FirebaseAccountRepository());
     }
 
+    /** Allows an alternative account repository to be supplied for testing. */
     CreateAccountViewModel(@NonNull AccountRepository repository) {
         this.repository = repository;
     }
@@ -55,10 +61,17 @@ public class CreateAccountViewModel extends ViewModel {
         return result;
     }
 
+    // Clear the consumed result to prevent repeated handling after screen recreation.
     void resultHandled() {
         result.setValue(null);
     }
 
+    /**
+     * Submits the registration details through the account repository.
+     * Prevents duplicate requests while registration is in progress.
+     * Updates the loading state and publishes the registration result,
+     * including the status of the verification email.
+     */
     void register(@NonNull String fullName, @NonNull String schoolOrganization, @NonNull String email,
                   @NonNull UserRole role, @NonNull String password) {
         if (Boolean.TRUE.equals(loading.getValue())) {

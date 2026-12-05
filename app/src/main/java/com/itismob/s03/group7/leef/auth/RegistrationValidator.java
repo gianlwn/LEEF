@@ -12,9 +12,14 @@ public final class RegistrationValidator {
 
     static final int MIN_PASSWORD_LENGTH = 8;
 
+    // Prevent instantiation because this class only provides static validation methods.
     private RegistrationValidator() {
     }
 
+    /**
+     * Ensures that the full name is not empty and contains
+     * at least two characters after trimming whitespace.
+     */
     @StringRes
     public static int validateFullName(@NonNull String fullName) {
         String value = fullName.trim();
@@ -24,11 +29,16 @@ public final class RegistrationValidator {
         return value.length() < 2 ? R.string.auth_error_name_short : 0;
     }
 
+    /** Ensures that the school or organization field is not blank. */
     @StringRes
     public static int validateSchoolOrganization(@NonNull String schoolOrganization) {
         return schoolOrganization.trim().isEmpty() ? R.string.auth_error_school_required : 0;
     }
 
+    /**
+     * Checks whether an email address is provided and follows
+     * a valid email format using Android's built-in email pattern.
+     */
     @StringRes
     static int validateEmail(@NonNull String email) {
         String value = email.trim();
@@ -38,6 +48,11 @@ public final class RegistrationValidator {
         return Patterns.EMAIL_ADDRESS.matcher(value).matches() ? 0 : R.string.auth_error_email_invalid;
     }
 
+    /**
+     * Validates the password during account creation by checking
+     * that it is not empty, contains at least eight characters,
+     * and satisfies the required password complexity policy.
+     */
     @StringRes
     static int validatePassword(@NonNull String password) {
         if (password.isEmpty()) {

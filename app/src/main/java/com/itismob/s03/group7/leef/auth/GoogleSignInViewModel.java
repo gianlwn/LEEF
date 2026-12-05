@@ -47,13 +47,17 @@ public class GoogleSignInViewModel extends ViewModel {
     }
 
     private final AccountRepository repository;
+    // Observable states that allow the hosting screen to track
+    // authentication progress and respond to sign-in results.
     private final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
     private final MutableLiveData<Result> result = new MutableLiveData<>();
 
+    /** Initializes the ViewModel with the Firebase account repository. */
     public GoogleSignInViewModel() {
         this(new FirebaseAccountRepository());
     }
 
+    /** Allows an alternative account repository to be supplied for testing. */
     GoogleSignInViewModel(@NonNull AccountRepository repository) {
         this.repository = repository;
     }
@@ -101,6 +105,11 @@ public class GoogleSignInViewModel extends ViewModel {
         });
     }
 
+    /**
+     * Handles failures that occur while requesting a Google ID token.
+     * Converts cancellation, unavailable accounts, and configuration
+     * problems into authentication results for the hosting screen.
+     */
     void onTokenFailure(@NonNull GoogleSignInHelper.Failure failure) {
         Problem problem;
         switch (failure) {
@@ -121,11 +130,19 @@ public class GoogleSignInViewModel extends ViewModel {
         finish(new Result(Result.Kind.FAILED, null, problem));
     }
 
+    /**
+     * Ends the current authentication attempt by clearing the loading
+     * state and publishing its final outcome to the observing screen.
+     */
     private void finish(@NonNull Result outcome) {
         loading.setValue(false);
         result.setValue(outcome);
     }
 
+    /**
+     * Maps repository authentication failures to application-level
+     * problems so the hosting screen can display appropriate feedback.
+     */
     @NonNull
     private static Problem toProblem(@NonNull AccountRepository.GoogleSignInFailure failure) {
         switch (failure) {

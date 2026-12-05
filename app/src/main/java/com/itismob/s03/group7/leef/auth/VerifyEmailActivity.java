@@ -41,6 +41,7 @@ public class VerifyEmailActivity extends AppCompatActivity {
     private boolean busy;
     private boolean spinnerShown;
 
+    // Refresh the resend button every second until the cooldown expires.
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
@@ -88,6 +89,8 @@ public class VerifyEmailActivity extends AppCompatActivity {
         ViewCompat.setAccessibilityHeading(binding.title, true);
         binding.emailText.setText(email);
 
+        // Initialize the verification state using the result of the
+        // initial verification email request.
         boolean emailSent = getIntent().getBooleanExtra(EXTRA_EMAIL_SENT, false);
         viewModel.start(emailSent);
         boolean fromSignUp = getIntent().hasExtra(EXTRA_EMAIL_SENT);
@@ -95,8 +98,13 @@ public class VerifyEmailActivity extends AppCompatActivity {
             showStatus(R.string.verify_status_not_sent, true);
         }
 
+        // Set up actions for checking verification, resending the email,
+        // and returning to registration to change the email address.
         binding.continueButton.setOnClickListener(v -> viewModel.checkVerified(false));
         binding.resendButton.setOnClickListener(v -> viewModel.resend());
+
+        // Sign out of the current account and restart registration
+        // with a cleared activity back stack.
         binding.changeEmailButton.setOnClickListener(v -> {
             viewModel.signOut();
             Intent intent = new Intent(this, CreateAccountActivity.class);
@@ -106,6 +114,9 @@ public class VerifyEmailActivity extends AppCompatActivity {
         });
 
         applyWindowInsets();
+
+        // Observe verification progress and request outcomes
+        // to keep the screen synchronized with the ViewModel.
         viewModel.getBusy().observe(this, this::renderBusy);
         viewModel.getOutcome().observe(this, this::handleOutcome);
     }
@@ -122,6 +133,7 @@ public class VerifyEmailActivity extends AppCompatActivity {
         handler.post(tick);
     }
 
+    /** Stops countdown updates while the activity is not in the foreground. */
     @Override
     protected void onPause() {
         handler.removeCallbacks(tick);
@@ -150,6 +162,11 @@ public class VerifyEmailActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * Updates button availability and loading indicators while
+     * a verification-related request is in progress.
+     * Keeps the resend button synchronized with its cooldown state.
+     */
     private void renderBusy(boolean isBusy) {
         busy = isBusy;
         binding.continueButton.setEnabled(!isBusy);
@@ -176,6 +193,13 @@ public class VerifyEmailActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * Processes email verification and resend request outcomes.
+     * Verified users proceed through the session router, while
+     * unsuccessful requests display the appropriate status message.
+     * Restarts the resend countdown after a successful email request
+     * and redirects signed-out users to the welcome screen.
+     */
     private void handleOutcome(@Nullable VerifyEmailViewModel.Outcome outcome) {
         if (outcome == null) {
             return;

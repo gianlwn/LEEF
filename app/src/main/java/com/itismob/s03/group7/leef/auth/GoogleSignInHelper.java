@@ -45,6 +45,11 @@ public final class GoogleSignInHelper {
     private GoogleSignInHelper() {
     }
 
+    /**
+     * Configures and launches a Google credential request.
+     * Reports the retrieved ID token or authentication failure
+     * to the ViewModel for further processing.
+     */
     static void request(@NonNull Activity activity, @NonNull GoogleSignInViewModel target) {
         // The plugin generates this string once Google is enabled in Firebase and google-services.json
         // has been re-downloaded. Looked up by name so the app still builds before that is done.
@@ -55,12 +60,16 @@ public final class GoogleSignInHelper {
             return;
         }
 
+        // Configure the Google sign-in option using the Firebase-generated
+        // web client ID and include it in the credential request.
         GetSignInWithGoogleOption option =
                 new GetSignInWithGoogleOption.Builder(activity.getString(clientIdRes)).build();
         GetCredentialRequest request = new GetCredentialRequest.Builder()
                 .addCredentialOption(option)
                 .build();
 
+        // Launch the credential selection asynchronously and
+        // process its callbacks on the main thread.
         CredentialManager.create(activity).getCredentialAsync(
                 activity,
                 request,
@@ -69,6 +78,8 @@ public final class GoogleSignInHelper {
                 new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
                     @Override
                     public void onResult(GetCredentialResponse response) {
+                        // Check that the returned credential contains a Google ID token
+                        // before extracting and passing it to the ViewModel.
                         Credential credential = response.getCredential();
                         if (credential instanceof CustomCredential
                                 && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
@@ -85,6 +96,10 @@ public final class GoogleSignInHelper {
                         }
                     }
 
+                    /**
+                     * Logs credential request errors and distinguishes user cancellation,
+                     * unavailable credentials, and other unexpected failures.
+                     */
                     @Override
                     public void onError(GetCredentialException e) {
                         Log.w(TAG, "Credential Manager error " + e.getType() + ": " + e.getMessage());

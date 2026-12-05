@@ -40,14 +40,18 @@ public class LogInViewModel extends ViewModel {
         }
     }
 
+    // Provides access to authentication and password recovery operations.
     private final AccountRepository repository;
+    // Observable loading state and request results used by the login screen.
     private final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
     private final MutableLiveData<Result> result = new MutableLiveData<>();
 
+    /** Initializes the ViewModel with the Firebase account repository. */
     public LogInViewModel() {
         this(new FirebaseAccountRepository());
     }
 
+    /** Allows an alternative account repository to be supplied for testing. */
     LogInViewModel(@NonNull AccountRepository repository) {
         this.repository = repository;
     }
@@ -61,10 +65,16 @@ public class LogInViewModel extends ViewModel {
         return result;
     }
 
+    // Clear the consumed result to prevent the screen from handling it again.
     void resultHandled() {
         result.setValue(null);
     }
 
+    /**
+     * Authenticates the user using their email and password.
+     * Prevents overlapping requests and reports the result,
+     * including whether the user's email has been verified.
+     */
     void signIn(@NonNull String email, @NonNull String password) {
         if (Boolean.TRUE.equals(loading.getValue())) {
             return;
@@ -86,6 +96,11 @@ public class LogInViewModel extends ViewModel {
         });
     }
 
+    /**
+     * Requests a password reset email through the account repository.
+     * Updates the loading state and reports whether the request succeeded
+     * or failed so the login screen can display the appropriate message.
+     */
     void sendPasswordReset(@NonNull String email) {
         if (Boolean.TRUE.equals(loading.getValue())) {
             return;

@@ -63,11 +63,13 @@ public class CreateAccountActivity extends AppCompatActivity implements GoogleSi
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         LeefEdgeToEdge.enable(this);
+        // Initialize ViewBinding and the ViewModel for account registration.
         binding = ActivityCreateAccountBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         viewModel = new ViewModelProvider(this).get(CreateAccountViewModel.class);
 
         ViewCompat.setAccessibilityHeading(binding.title, true);
+        // Configure the role selection, legal agreement, and form error handling.
         setUpRoleDropdown(savedInstanceState);
         setUpTermsText();
         setUpFieldErrorClearing();
@@ -79,6 +81,7 @@ public class CreateAccountActivity extends AppCompatActivity implements GoogleSi
             }
             return false;
         });
+        // Set up account creation, login navigation, and Google sign-in actions.
         binding.createButton.setOnClickListener(v -> submit());
         binding.loginRow.setOnClickListener(v -> openLogIn());
         google = new GoogleSignInController(this, this);
@@ -90,6 +93,7 @@ public class CreateAccountActivity extends AppCompatActivity implements GoogleSi
 
         applyWindowInsets();
 
+        // Observe registration progress and results to update the screen.
         viewModel.getLoading().observe(this, loading -> {
             emailLoading = loading;
             renderBusy();
@@ -97,6 +101,7 @@ public class CreateAccountActivity extends AppCompatActivity implements GoogleSi
         viewModel.getResult().observe(this, this::handleResult);
     }
 
+    /** Preserves the selected role when the activity is recreated. */
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
@@ -109,6 +114,10 @@ public class CreateAccountActivity extends AppCompatActivity implements GoogleSi
     // Setup
     // ---------------------------------------------------------------------------------------
 
+    /**
+     * Populates the role dropdown using the available user roles.
+     * Restores the previously selected role if the activity is recreated.
+     */
     private void setUpRoleDropdown(@Nullable Bundle savedInstanceState) {
         String[] labels = new String[roles.length];
         for (int i = 0; i < roles.length; i++) {
@@ -158,6 +167,7 @@ public class CreateAccountActivity extends AppCompatActivity implements GoogleSi
         text.setSpan(new LegalLinkSpan(document), start, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
 
+    /** Clears validation errors when the user edits the corresponding input field. */
     private void setUpFieldErrorClearing() {
         binding.nameInput.addTextChangedListener(new ErrorClearingWatcher(binding.nameLayout));
         binding.schoolInput.addTextChangedListener(new ErrorClearingWatcher(binding.schoolLayout));
@@ -193,6 +203,11 @@ public class CreateAccountActivity extends AppCompatActivity implements GoogleSi
     // Submit
     // ---------------------------------------------------------------------------------------
 
+    /**
+     * Validates the registration details, selected role, and legal agreement
+     * before submitting the account creation request to the ViewModel.
+     * Scrolls to the first invalid field if validation fails.
+     */
     private void submit() {
         hideKeyboard();
         binding.formError.setVisibility(View.GONE);
@@ -221,6 +236,7 @@ public class CreateAccountActivity extends AppCompatActivity implements GoogleSi
             }
             return;
         }
+        // Normalize the email address and submit the validated registration details.
         viewModel.register(fullName, school, email.toLowerCase(java.util.Locale.ROOT), selectedRole, password);
     }
 
@@ -281,6 +297,11 @@ public class CreateAccountActivity extends AppCompatActivity implements GoogleSi
         showFormError(messageRes);
     }
 
+    /**
+     * Processes the registration result from the ViewModel.
+     * Successful account creation proceeds to email verification,
+     * while failed requests display the appropriate error message.
+     */
     private void handleResult(@Nullable CreateAccountViewModel.Result result) {
         if (result == null) {
             return;
@@ -299,6 +320,10 @@ public class CreateAccountActivity extends AppCompatActivity implements GoogleSi
         finish();
     }
 
+    /**
+     * Converts account registration failures into user-friendly error messages.
+     * Displays field-specific errors or general form errors when appropriate.
+     */
     private void showFailure(@NonNull AccountRepository.Failure failure) {
         switch (failure) {
             case EMAIL_IN_USE:

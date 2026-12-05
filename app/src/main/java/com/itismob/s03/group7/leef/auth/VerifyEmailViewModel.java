@@ -26,18 +26,22 @@ public class VerifyEmailViewModel extends ViewModel {
         UNKNOWN
     }
 
+    // Enforce a 60-second waiting period between verification email requests.
     static final long RESEND_COOLDOWN_MS = 60_000L;
 
     private final AccountRepository repository;
+    // Observable request state and verification outcomes used by the activity.
     private final MutableLiveData<Boolean> busy = new MutableLiveData<>(false);
     private final MutableLiveData<Outcome> outcome = new MutableLiveData<>();
     private boolean started;
     private long cooldownEndsAt;
 
+    /** Initializes the ViewModel with the Firebase account repository. */
     public VerifyEmailViewModel() {
         this(new FirebaseAccountRepository());
     }
 
+    /** Allows an alternative account repository to be supplied for testing. */
     VerifyEmailViewModel(@NonNull AccountRepository repository) {
         this.repository = repository;
     }
@@ -76,6 +80,10 @@ public class VerifyEmailViewModel extends ViewModel {
         return Math.max(0L, cooldownEndsAt - SystemClock.elapsedRealtime());
     }
 
+    /**
+     * Calculates the cooldown deadline using elapsed system time
+     * so changes to the device's clock do not affect the countdown.
+     */
     private void startCooldown() {
         cooldownEndsAt = SystemClock.elapsedRealtime() + RESEND_COOLDOWN_MS;
     }
@@ -112,6 +120,12 @@ public class VerifyEmailViewModel extends ViewModel {
         });
     }
 
+    /**
+     * Requests another verification email when no request is marked
+     * as busy and the cooldown has expired.
+     * Restarts the cooldown after a successful request and publishes
+     * the outcome so the activity can update the interface.
+     */
     void resend() {
         if (Boolean.TRUE.equals(busy.getValue()) || getCooldownRemainingMs() > 0) {
             return;
@@ -138,6 +152,10 @@ public class VerifyEmailViewModel extends ViewModel {
         repository.signOut();
     }
 
+    /**
+     * Converts repository verification failures into outcomes
+     * that the activity can handle and display appropriately.
+     */
     @NonNull
     private static Outcome toOutcome(@NonNull AccountRepository.VerificationFailure failure) {
         switch (failure) {

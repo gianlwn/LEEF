@@ -58,6 +58,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
+        // Initialize ViewBinding to access the views in the main activity layout.
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
@@ -70,6 +71,7 @@ public class MainActivity extends AppCompatActivity {
             return insets;
         });
 
+        // Handle navigation whenever the user selects a bottom navigation item.
         binding.bottomNav.setOnItemSelectedListener(this::onNavItemSelected);
 
         // Back from My Events goes to Home instead of leaving the app.
@@ -93,6 +95,8 @@ public class MainActivity extends AppCompatActivity {
         // Once an event is over, ask the person to rate it (once per event).
         FeedbackPrompter.run(this);
 
+        // Check whether the signed-in user has a complete LEEF profile.
+        // Redirect the user to complete their profile if required.
         MainViewModel viewModel = new ViewModelProvider(this).get(MainViewModel.class);
         viewModel.getProfileMissing().observe(this, missing -> {
             if (Boolean.TRUE.equals(missing)) {
@@ -143,6 +147,9 @@ public class MainActivity extends AppCompatActivity {
         Fragment myEvents = getSupportFragmentManager().findFragmentByTag(TAG_MY_EVENTS);
         Fragment messages = getSupportFragmentManager().findFragmentByTag(TAG_MESSAGES);
         Fragment profile = getSupportFragmentManager().findFragmentByTag(TAG_PROFILE);
+
+        // Create each tab only when needed and reuse its existing fragment
+        // to preserve the screen's state when switching between tabs.
         FragmentTransaction transaction = getSupportFragmentManager().beginTransaction().setReorderingAllowed(true);
         if (TAG_MY_EVENTS.equals(tab) && myEvents == null) {
             myEvents = new MyEventsFragment();

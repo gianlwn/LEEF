@@ -28,6 +28,10 @@ public final class FirebaseAccountRepository implements AccountRepository {
     private final FirebaseAuth auth;
     private final FirebaseFirestore firestore;
 
+    /**
+     * Initializes Firebase Authentication for account management
+     * and Cloud Firestore for user profile storage.
+     */
     public FirebaseAccountRepository() {
         this(FirebaseAuth.getInstance(), FirebaseFirestore.getInstance());
     }
@@ -40,6 +44,8 @@ public final class FirebaseAccountRepository implements AccountRepository {
     @Override
     public void register(@NonNull String fullName, @NonNull String schoolOrganization, @NonNull String email,
                          @NonNull UserRole role, @NonNull String password, @NonNull RegisterCallback callback) {
+        // Create the authentication account before saving
+        // the associated user profile in Cloud Firestore.
         auth.createUserWithEmailAndPassword(email, password)
                 .addOnSuccessListener(result -> {
                     FirebaseUser user = result.getUser();
@@ -56,6 +62,12 @@ public final class FirebaseAccountRepository implements AccountRepository {
                 });
     }
 
+    /**
+     * Stores the user profile using the Firebase UID as its document ID.
+     * Sends the initial verification email after a successful write.
+     * If profile storage fails, attempts to delete the newly created
+     * authentication account to avoid an incomplete registration.
+     */
     private void saveProfile(@NonNull FirebaseUser user, @NonNull UserProfile profile,
                              @NonNull RegisterCallback callback) {
         firestore.collection(UserProfile.COLLECTION)
@@ -82,6 +94,8 @@ public final class FirebaseAccountRepository implements AccountRepository {
 
     @Override
     public void signIn(@NonNull String email, @NonNull String password, @NonNull SignInCallback callback) {
+        // Authenticate the user's credentials through Firebase and
+        // return the account's email verification status to the caller.
         auth.signInWithEmailAndPassword(email, password)
                 .addOnSuccessListener(result -> {
                     FirebaseUser user = result.getUser();
@@ -99,6 +113,8 @@ public final class FirebaseAccountRepository implements AccountRepository {
 
     @Override
     public void signInWithGoogle(@NonNull String idToken, @NonNull GoogleSignInCallback callback) {
+        // Exchange the Google ID token for a Firebase authentication credential.
+        // After successful authentication, check whether a LEEF profile exists.
         AuthCredential credential = GoogleAuthProvider.getCredential(idToken, null);
         auth.signInWithCredential(credential)
                 .addOnSuccessListener(result -> {
@@ -141,6 +157,11 @@ public final class FirebaseAccountRepository implements AccountRepository {
                 });
     }
 
+    /**
+     * Creates a LEEF profile for an authenticated Google user.
+     * Associates the additional registration details with the user's
+     * Firebase UID and reports the Firestore write result.
+     */
     @Override
     public void saveGoogleProfile(@NonNull String fullName, @NonNull String schoolOrganization,
                                   @NonNull UserRole role, @NonNull SaveProfileCallback callback) {
@@ -248,6 +269,10 @@ public final class FirebaseAccountRepository implements AccountRepository {
         return user == null ? null : user.getEmail();
     }
 
+    /**
+     * Checks the linked authentication providers to determine
+     * whether the current account supports password-based sign-in.
+     */
     @Override
     public boolean hasPasswordSignIn() {
         FirebaseUser user = auth.getCurrentUser();
@@ -323,6 +348,10 @@ public final class FirebaseAccountRepository implements AccountRepository {
         return VerificationFailure.UNKNOWN;
     }
 
+    /**
+     * Converts Firebase registration exceptions into application-level
+     * failure types that can be handled by the registration screen.
+     */
     @NonNull
     private static Failure toFailure(@NonNull Exception error) {
         if (error instanceof FirebaseAuthUserCollisionException) {

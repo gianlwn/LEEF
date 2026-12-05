@@ -29,21 +29,34 @@ final class GoogleSignInController {
     private final Host host;
     private final GoogleSignInViewModel viewModel;
 
+    /**
+     * Connects the Google sign-in controller to its hosting activity
+     * and initializes the ViewModel used to manage authentication.
+     */
     GoogleSignInController(@NonNull AppCompatActivity activity, @NonNull Host host) {
         this.activity = activity;
         this.host = host;
         this.viewModel = new ViewModelProvider(activity).get(GoogleSignInViewModel.class);
+        // Observe authentication progress and results to update the hosting screen.
         viewModel.getLoading().observe(activity, host::onGoogleBusyChanged);
         viewModel.getResult().observe(activity, this::handleResult);
     }
 
     /** Called when the Google button is tapped. */
     void start() {
+        // Launch Google sign-in only when the ViewModel accepts a new request.
         if (viewModel.begin()) {
             GoogleSignInHelper.request(activity, viewModel);
         }
     }
 
+    /**
+     * Processes Google authentication results and determines the next screen.
+     * Existing users proceed through the session router, while users
+     * requiring a profile are redirected to profile completion.
+     * Authentication errors are reported to the hosting screen,
+     * except when the user voluntarily cancels the sign-in request.
+     */
     private void handleResult(@Nullable GoogleSignInViewModel.Result result) {
         if (result == null) {
             return;
@@ -71,6 +84,10 @@ final class GoogleSignInController {
         }
     }
 
+    /**
+     * Maps Google authentication problems to the appropriate
+     * string resources for user-friendly error messages.
+     */
     @StringRes
     private static int messageFor(@NonNull GoogleSignInViewModel.Problem problem) {
         switch (problem) {

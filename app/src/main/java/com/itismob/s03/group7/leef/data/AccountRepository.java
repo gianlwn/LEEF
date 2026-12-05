@@ -79,24 +79,34 @@ public interface AccountRepository {
         void onFailure(@NonNull GoogleSignInFailure failure);
     }
 
+    /** Reports whether the user's profile was successfully saved. */
     interface SaveProfileCallback {
         void onSaved(@NonNull UserProfile profile);
 
         void onFailure(@NonNull ProfileFailure failure);
     }
 
+    /**
+     * Reports the result of an email and password sign-in attempt,
+     * including the account's email verification status.
+     */
     interface SignInCallback {
         void onSignedIn(boolean emailVerified);
 
         void onFailure(@NonNull SignInFailure failure);
     }
 
+    /** Reports the success or failure of a password reset request. */
     interface PasswordResetCallback {
         void onSent();
 
         void onFailure(@NonNull PasswordResetFailure failure);
     }
 
+    /**
+     * Reports the account creation result, including the created
+     * user profile and the status of the verification email request.
+     */
     interface RegisterCallback {
         /**
          * @param verificationEmailSent false if the account was created but the verification email
@@ -107,12 +117,14 @@ public interface AccountRepository {
         void onFailure(@NonNull Failure failure);
     }
 
+    /** Reports the result of a verification email request. */
     interface SendVerificationCallback {
         void onSent();
 
         void onFailure(@NonNull VerificationFailure failure);
     }
 
+    /** Reports the account's verification status or a verification check failure. */
     interface CheckVerificationCallback {
         void onChecked(boolean verified);
 

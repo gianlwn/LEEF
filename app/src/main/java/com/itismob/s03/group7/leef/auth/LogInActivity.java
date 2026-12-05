@@ -49,6 +49,7 @@ public class LogInActivity extends AppCompatActivity implements GoogleSignInCont
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         LeefEdgeToEdge.enable(this);
+        // Initialize ViewBinding and the ViewModel for the login screen.
         binding = ActivityLogInBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         viewModel = new ViewModelProvider(this).get(LogInViewModel.class);
@@ -64,6 +65,8 @@ public class LogInActivity extends AppCompatActivity implements GoogleSignInCont
             return false;
         });
 
+        // Set up actions for email login, password recovery,
+        // account creation, and Google sign-in.
         binding.logInButton.setOnClickListener(v -> submit());
         binding.forgotButton.setOnClickListener(v -> startPasswordReset());
         binding.signUpRow.setOnClickListener(v -> openCreateAccount());
@@ -72,6 +75,8 @@ public class LogInActivity extends AppCompatActivity implements GoogleSignInCont
 
         applyWindowInsets();
 
+        // Observe the ViewModel's loading state and authentication
+        // results to update the login screen accordingly.
         viewModel.getLoading().observe(this, loading -> {
             emailLoading = loading;
             renderBusy();
@@ -111,6 +116,11 @@ public class LogInActivity extends AppCompatActivity implements GoogleSignInCont
     // Actions
     // ---------------------------------------------------------------------------------------
 
+    /**
+     * Validates the user's email and password before submitting
+     * the login request through the ViewModel.
+     * If validation fails, scrolls to the first invalid field.
+     */
     private void submit() {
         hideKeyboard();
         binding.statusText.setVisibility(View.GONE);
@@ -150,6 +160,7 @@ public class LogInActivity extends AppCompatActivity implements GoogleSignInCont
                 .show();
     }
 
+    /** Initiates Google authentication through the Google sign-in controller. */
     private void startGoogleSignIn() {
         hideKeyboard();
         binding.statusText.setVisibility(View.GONE);
@@ -194,6 +205,12 @@ public class LogInActivity extends AppCompatActivity implements GoogleSignInCont
         }
     }
 
+    /**
+     * Handles authentication and password reset results.
+     * Verified users proceed through the session router, while
+     * unverified users are redirected to email verification.
+     * Failed requests display the appropriate error message.
+     */
     private void handleResult(@Nullable LogInViewModel.Result result) {
         if (result == null) {
             return;
